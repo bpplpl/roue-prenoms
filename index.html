@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>La Roue des Prénoms</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,500&family=Jost:wght@300;400;500&display=swap');
+
+  :root{
+    --cream:#f7f1e8;
+    --ink:#2e2a26;
+    --rose:#c47b6f;
+    --rose-deep:#a85d51;
+    --sage:#8a9a7e;
+    --gold:#c9a24b;
+    --line:#d9cdb8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, #fffaf1 0%, transparent 45%),
+      var(--cream);
+    font-family:'Jost', sans-serif;
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:32px 16px 60px;
+  }
+  h1{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-size:2.6rem;
+    letter-spacing:0.5px;
+    margin:6px 0 2px;
+    text-align:center;
+  }
+  .subtitle{
+    font-size:0.85rem;
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color:var(--rose-deep);
+    margin-bottom:28px;
+    text-align:center;
+  }
+  .stage{
+    position:relative;
+    width:min(88vw, 480px);
+    aspect-ratio:1/1;
+    margin-bottom:26px;
+  }
+  .pointer{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0; height:0;
+    border-left:14px solid transparent;
+    border-right:14px solid transparent;
+    border-top:26px solid var(--rose-deep);
+    z-index:5;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.25));
+  }
+  canvas{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    box-shadow:0 8px 30px rgba(80,60,40,0.25), 0 0 0 6px var(--cream), 0 0 0 8px var(--gold);
+    display:block;
+  }
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:15%;
+    aspect-ratio:1/1;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff8ec, var(--gold) 75%);
+    box-shadow:0 2px 6px rgba(0,0,0,0.3);
+    z-index:4;
+  }
+  button{
+    font-family:'Jost', sans-serif;
+    font-weight:500;
+    font-size:1rem;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#fff;
+    background:var(--rose-deep);
+    border:none;
+    padding:14px 38px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:transform 0.15s ease, background 0.2s ease;
+    box-shadow:0 4px 14px rgba(168,93,81,0.4);
+  }
+  button:hover{ background:var(--rose); transform:translateY(-1px); }
+  button:disabled{ opacity:0.55; cursor:not-allowed; transform:none; }
+
+  .result{
+    margin-top:26px;
+    min-height:2.6rem;
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    font-size:1.9rem;
+    color:var(--rose-deep);
+    text-align:center;
+    opacity:0;
+    transition:opacity 0.5s ease;
+  }
+  .result.show{ opacity:1; }
+
+  .divider{
+    width:64px;
+    height:1px;
+    background:var(--line);
+    margin:34px 0 22px;
+  }
+
+  .editor{
+    width:min(88vw, 480px);
+  }
+  .editor h2{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-size:1.3rem;
+    margin:0 0 4px;
+  }
+  .editor .count{
+    font-size:0.75rem;
+    color:var(--sage);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-bottom:14px;
+    display:block;
+  }
+  .add-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .add-row input{
+    flex:1;
+    font-family:'Jost', sans-serif;
+    font-size:0.95rem;
+    padding:10px 14px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:#fffdf9;
+    color:var(--ink);
+    outline:none;
+  }
+  .add-row input:focus{
+    border-color:var(--rose);
+  }
+  .add-row button{
+    padding:10px 20px;
+    font-size:0.8rem;
+    flex-shrink:0;
+  }
+  .names-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 10px;
+    line-height:1.6;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:5px 6px 5px 12px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    font-size:0.85rem;
+    background:#fffdf9;
+  }
+  .chip button{
+    all:unset;
+    cursor:pointer;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--line);
+    color:var(--ink);
+    font-size:0.7rem;
+    line-height:1;
+    box-shadow:none;
+  }
+  .chip button:hover{
+    background:var(--rose-deep);
+    color:#fff;
+  }
+  .empty-msg{
+    font-size:0.85rem;
+    color:#a89f8e;
+    font-style:italic;
+  }
+</style>
+</head>
+<body>
+
+  <h1>La Roue des Prénoms</h1>
+  <div class="subtitle" id="subtitle">50 prénoms de fille &middot; France</div>
+
+  <div class="stage">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="600" height="600"></canvas>
+    <div class="hub"></div>
+  </div>
+
+  <button id="spinBtn">Faire tourner</button>
+  <div class="result" id="result"></div>
+
+  <div class="divider"></div>
+
+  <div class="editor">
+    <h2>Gérer les prénoms</h2>
+    <span class="count" id="countLabel">50 prénoms</span>
+
+    <div class="add-row">
+      <input type="text" id="nameInput" placeholder="Ajouter un prénom…" maxlength="30">
+      <button id="addBtn">Ajouter</button>
+    </div>
+
+    <div class="names-list" id="namesList"></div>
+  </div>
+
+<script>
+let names = [
+  "Emma","Louise","Alice","Jade","Ambre","Léa","Rose","Alba","Anna","Mia",
+  "Julia","Iris","Louna","Zoé","Léna","Agathe","Inès","Manon","Chloé","Camille",
+  "Juliette","Margaux","Charlotte","Victoire","Adèle","Capucine","Éléonore","Constance","Joséphine","Apolline",
+  "Éva","Nina","Lina","Sarah","Léonie","Romy","Suzanne","Colette","Marceline","Noémie",
+  "Clémence","Garance","Violette","Blanche","Augustine","Céleste","Georgia","Simone","Angèle","Diane"
+];
+
+const colors = ["#c47b6f", "#e3c185", "#8a9a7e", "#d9cdb8", "#a85d51"];
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const size = canvas.width;
+const center = size/2;
+const radius = size/2 - 4;
+
+const btn = document.getElementById('spinBtn');
+const resultEl = document.getElementById('result');
+const listEl = document.getElementById('namesList');
+const countLabel = document.getElementById('countLabel');
+const subtitle = document.getElementById('subtitle');
+const input = document.getElementById('nameInput');
+const addBtn = document.getElementById('addBtn');
+
+let currentRotation = 0;
+let spinning = false;
+
+function arcSize(){ return (2*Math.PI)/Math.max(names.length,1); }
+
+function drawWheel(rotation=0){
+  ctx.clearRect(0,0,size,size);
+  const n = names.length;
+
+  if(n === 0){
+    ctx.save();
+    ctx.translate(center, center);
+    ctx.beginPath();
+    ctx.arc(0,0,radius,0,2*Math.PI);
+    ctx.fillStyle = "#e8ded0";
+    ctx.fill();
+    ctx.fillStyle = "#a89f8e";
+    ctx.font = "italic 18px Cormorant Garamond, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Ajoute des prénoms", 0, 5);
+    ctx.restore();
+    return;
+  }
+
+  const arc = arcSize();
+  ctx.save();
+  ctx.translate(center, center);
+  ctx.rotate(rotation);
+
+  for(let i=0;i<n;i++){
+    const start = i*arc;
+    const end = start+arc;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,radius,start,end);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = "#f7f1e8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(start + arc/2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#2e2a26";
+    const fontSize = n > 40 ? 12 : (n > 25 ? 13 : 15);
+    ctx.font = "500 " + fontSize + "px Jost, sans-serif";
+    ctx.translate(radius - 14, 5);
+    ctx.fillText(names[i], 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function renderList(){
+  listEl.innerHTML = "";
+  if(names.length === 0){
+    const p = document.createElement('div');
+    p.className = 'empty-msg';
+    p.textContent = "Aucun prénom pour l'instant.";
+    listEl.appendChild(p);
+  } else {
+    names.forEach((nm, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      const span = document.createElement('span');
+      span.textContent = nm;
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = "×";
+      removeBtn.title = "Retirer " + nm;
+      removeBtn.addEventListener('click', () => removeName(idx));
+      chip.appendChild(span);
+      chip.appendChild(removeBtn);
+      listEl.appendChild(chip);
+    });
+  }
+  countLabel.textContent = names.length + (names.length > 1 ? " prénoms" : " prénom");
+  subtitle.textContent = names.length + " prénom" + (names.length > 1 ? "s" : "") + " de fille · France";
+}
+
+function removeName(idx){
+  if(spinning) return;
+  names.splice(idx, 1);
+  drawWheel(currentRotation);
+  renderList();
+  resultEl.classList.remove('show');
+}
+
+function addName(){
+  const val = input.value.trim();
+  if(!val) return;
+  const exists = names.some(nm => nm.toLowerCase() === val.toLowerCase());
+  if(exists){
+    input.value = "";
+    return;
+  }
+  names.push(val);
+  input.value = "";
+  drawWheel(currentRotation);
+  renderList();
+  resultEl.classList.remove('show');
+}
+
+addBtn.addEventListener('click', addName);
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){ addName(); }
+});
+
+btn.addEventListener('click', () => {
+  if(spinning || names.length === 0) return;
+  spinning = true;
+  resultEl.classList.remove('show');
+  btn.disabled = true;
+
+  const n = names.length;
+  const arc = arcSize();
+  const extraTurns = 6 + Math.random()*3;
+  const randomOffset = Math.random()*2*Math.PI;
+  const targetRotation = currentRotation + extraTurns*2*Math.PI + randomOffset;
+
+  const duration = 4200;
+  const startTime = performance.now();
+  const startRotation = currentRotation;
+
+  function easeOutCubic(t){ return 1 - Math.pow(1-t, 4); }
+
+  function animate(now){
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed/duration, 1);
+    const eased = easeOutCubic(t);
+    currentRotation = startRotation + (targetRotation - startRotation)*eased;
+    drawWheel(currentRotation);
+
+    if(t < 1){
+      requestAnimationFrame(animate);
+    } else {
+      spinning = false;
+      btn.disabled = false;
+      const normalized = ((currentRotation % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+      let pointerAngle = (2*Math.PI - normalized + (3*Math.PI/2)) % (2*Math.PI);
+      let index = Math.floor(pointerAngle / arc) % n;
+      resultEl.textContent = "✨ " + names[index] + " ✨";
+      resultEl.classList.add('show');
+    }
+  }
+  requestAnimationFrame(animate);
+});
+
+drawWheel(0);
+renderList();
+</script>
+</body>
+</html>
